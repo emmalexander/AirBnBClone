@@ -15,17 +15,19 @@ enum FilterOptions {
 
 struct DestinationSearchView: View {
     @Binding var show: Bool
-    @State var destination = ""
     @State private var selectedOption = FilterOptions.location
     @State private var startDate = Date()
     @State private var endDate = Date()
     @State private var numGuests = 0
+    
+    @ObservedObject var viewModel: ExploreViewModel
     
     var body: some View {
         VStack {
             HStack {
                 Button(action: {
                     withAnimation(.snappy) {
+                        viewModel.updateListings()
                         show.toggle()
                     }
                 }) {
@@ -36,9 +38,10 @@ struct DestinationSearchView: View {
                 
                 Spacer()
                 
-                if !destination.isEmpty {
+                if !viewModel.searchLocation.isEmpty {
                     Button("Clear") {
-                        destination = ""
+                        viewModel.searchLocation = ""
+                        viewModel.updateListings()
                     }
                     .fontWeight(.semibold)
                     .foregroundStyle(.black)
@@ -56,8 +59,12 @@ struct DestinationSearchView: View {
                         Image(systemName: "magnifyingglass")
                             .imageScale(.small)
                         
-                        TextField("Search destinations", text: $destination)
+                        TextField("Search destinations", text: $viewModel.searchLocation)
                             .font(.subheadline)
+                            .onSubmit {
+                                viewModel.updateListings()
+                                show.toggle()
+                            }
                     }
                     .frame(height: 44)
                     .padding(.horizontal)
@@ -145,7 +152,7 @@ struct DestinationSearchView: View {
 }
 
 #Preview {
-    DestinationSearchView(show: .constant(true))
+    DestinationSearchView(show: .constant(true), viewModel: ExploreViewModel(service: ExploreService()))
 }
 
 struct CollapsibleFilterViewModifier: ViewModifier {
